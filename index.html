@@ -979,6 +979,129 @@
 </head>
 <body>
 
+<!-- ===== PANTALLA DE MANTENIMIENTO ===== -->
+<div id="maintenanceScreen" style="
+  position:fixed; inset:0; z-index:99999;
+  background: radial-gradient(ellipse at 50% 30%, #0d2233 0%, #060e18 100%);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  font-family:'Cinzel',serif; overflow:hidden;
+">
+  <canvas id="bgStars" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"></canvas>
+
+  <div style="position:relative;z-index:2;text-align:center;padding:2rem;">
+    <div style="font-size:3rem;margin-bottom:1rem;animation:floatIcon 3s ease-in-out infinite;">🌙</div>
+    <h1 style="font-size:clamp(1.2rem,5vw,2rem);color:#c9a84c;letter-spacing:.08em;margin-bottom:.5rem;text-shadow:0 0 20px rgba(201,168,76,0.5);">✨ Fantasía Artesana ✨</h1>
+    <p style="font-family:'Poppins',sans-serif;font-size:clamp(.8rem,2.5vw,1rem);color:#a89bc0;margin-bottom:.3rem;font-style:italic;">Estamos añadiendo un poco más de magia...</p>
+    <p style="font-family:'Poppins',sans-serif;font-size:clamp(.75rem,2vw,.9rem);color:#7a6a9a;margin-bottom:2rem;">Volvemos pronto 💜</p>
+    <p style="font-family:'Poppins',sans-serif;font-size:.78rem;color:#c9a84c;margin-bottom:.8rem;letter-spacing:.05em;">✦ Atrapá las estrellas mientras esperás ✦</p>
+    <div style="font-family:'Poppins',sans-serif;font-size:.85rem;color:#d4b8e0;">
+      ⭐ <span id="starScore">0</span> estrellas atrapadas
+    </div>
+  </div>
+
+  <canvas id="gameCanvas" style="position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;"></canvas>
+</div>
+
+<style>
+  @keyframes floatIcon { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+</style>
+
+<script>
+(function() {
+  const bgCanvas = document.getElementById('bgStars');
+  const bgCtx = bgCanvas.getContext('2d');
+  function resizeBg() { bgCanvas.width = window.innerWidth; bgCanvas.height = window.innerHeight; }
+  resizeBg();
+  const bgStarsList = Array.from({length:120}, () => ({
+    x: Math.random(), y: Math.random(),
+    r: Math.random() * 1.2 + 0.2,
+    a: Math.random(), speed: Math.random() * 0.008 + 0.003
+  }));
+  function drawBg() {
+    bgCtx.clearRect(0,0,bgCanvas.width,bgCanvas.height);
+    bgStarsList.forEach(s => {
+      s.a += s.speed;
+      const alpha = (Math.sin(s.a) + 1) / 2 * 0.7 + 0.1;
+      bgCtx.beginPath();
+      bgCtx.arc(s.x * bgCanvas.width, s.y * bgCanvas.height, s.r, 0, Math.PI*2);
+      bgCtx.fillStyle = 'rgba(255,255,220,' + alpha + ')';
+      bgCtx.fill();
+    });
+    requestAnimationFrame(drawBg);
+  }
+  drawBg();
+
+  const gc = document.getElementById('gameCanvas');
+  const ctx = gc.getContext('2d');
+  let score = 0;
+  const stars = [];
+  function resizeGame() { gc.width = window.innerWidth; gc.height = window.innerHeight; }
+  resizeGame();
+  window.addEventListener('resize', () => { resizeBg(); resizeGame(); });
+
+  const EMOJIS = ['\u2B50','\u2728','\uD83C\uDF1F','\uD83D\uDCAB'];
+
+  const saved = parseInt(localStorage.getItem('fa_star_score') || '0');
+  score = saved;
+  document.getElementById('starScore').textContent = score;
+
+  function spawnStar() {
+    stars.push({
+      x: Math.random() * gc.width,
+      y: -30,
+      size: Math.floor(Math.random() * 16) + 20,
+      speed: Math.random() * 1.5 + 0.8,
+      emoji: EMOJIS[Math.floor(Math.random() * EMOJIS.length)],
+      alpha: 1, caught: false
+    });
+  }
+
+  function drawGame() {
+    ctx.clearRect(0,0,gc.width,gc.height);
+    stars.forEach(s => {
+      if (!s.caught) s.y += s.speed;
+      ctx.globalAlpha = s.alpha;
+      ctx.font = s.size + 'px serif';
+      ctx.fillText(s.emoji, s.x, s.y);
+      ctx.globalAlpha = 1;
+    });
+    for (let i = stars.length - 1; i >= 0; i--) {
+      if (stars[i].y > gc.height + 40 || stars[i].alpha <= 0) stars.splice(i, 1);
+    }
+    requestAnimationFrame(drawGame);
+  }
+  drawGame();
+  setInterval(spawnStar, 2200);
+
+  function catchStar(cx, cy) {
+    for (let i = stars.length - 1; i >= 0; i--) {
+      const s = stars[i];
+      if (!s.caught && Math.abs(cx - s.x - s.size/2) < s.size && Math.abs(cy - s.y) < s.size) {
+        s.caught = true;
+        score++;
+        document.getElementById('starScore').textContent = score;
+        localStorage.setItem('fa_star_score', score);
+        const fade = setInterval(() => { s.alpha -= 0.1; if (s.alpha <= 0) clearInterval(fade); }, 30);
+        break;
+      }
+    }
+  }
+
+  gc.addEventListener('click', e => {
+    const r = gc.getBoundingClientRect();
+    catchStar(e.clientX - r.left, e.clientY - r.top);
+  });
+  gc.addEventListener('touchstart', e => {
+    e.preventDefault();
+    const r = gc.getBoundingClientRect();
+    const t = e.touches[0];
+    catchStar(t.clientX - r.left, t.clientY - r.top);
+  }, {passive:false});
+})();
+</script>
+<!-- ===== FIN PANTALLA DE MANTENIMIENTO ===== -->
+
+
 <div class="fairy-dust" id="dust"></div>
 <div id="starDustLayer"></div>
 
